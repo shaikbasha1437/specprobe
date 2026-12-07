@@ -3,7 +3,7 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "specprobe"
+name = "spec2pytest"
 version = "0.1.0"
 description = "Turn an OpenAPI 3.0/3.1 spec into a runnable pytest suite, and lint the spec for gaps that make an API hard to test."
 readme = "README.md"

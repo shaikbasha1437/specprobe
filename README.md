@@ -1,5 +1,6 @@
 # specprobe
 
+[![PyPI](https://img.shields.io/pypi/v/spec2pytest)](https://pypi.org/project/spec2pytest/)
 [![CI](https://github.com/shaikbasha1437/specprobe/actions/workflows/ci.yml/badge.svg)](https://github.com/shaikbasha1437/specprobe/actions/workflows/ci.yml)
 
 Turn an OpenAPI spec into a runnable pytest suite, and find the spec gaps that make an API hard to test.
@@ -11,6 +12,14 @@ specprobe reads an OpenAPI 3.0 or 3.1 document (YAML or JSON, a file or a URL), 
 ## Install
 
 Python 3.9 or newer is required. The generator itself only needs PyYAML:
+
+```sh
+pip install spec2pytest
+```
+
+The distribution on PyPI is named `spec2pytest` because `specprobe` was rejected as too similar to an existing project; the import package and the command are still `specprobe`.
+
+To install from the repository instead:
 
 ```sh
 pip install git+https://github.com/shaikbasha1437/specprobe.git

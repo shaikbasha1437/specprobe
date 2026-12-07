@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+Published on PyPI as `spec2pytest`; the import package and the `specprobe` command are unchanged.
+
 First release.
 
 - `specprobe generate` reads an OpenAPI 3.0 or 3.1 document (YAML or JSON, a file or an http(s) URL), resolves local `$ref` values and writes a pytest suite: one test file per tag, a `conftest.py` with the base URL and credentials read from environment variables, and small helper modules.
