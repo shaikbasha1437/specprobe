@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>specprobe — turn an OpenAPI spec into pytest tests</title>
+  <meta name="description" content="Paste an OpenAPI 3.0 or 3.1 spec and preview the generated pytest suite and the list of spec gaps that hurt testability. Everything runs in your browser.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div>
+        <h1>specprobe</h1>
+        <p class="tag">Turn an OpenAPI spec into a runnable pytest suite</p>
+        <p class="lead">
+          Paste an OpenAPI 3.0 or 3.1 document (YAML or JSON) or load a file. You get the pytest files
+          specprobe would write and a report of the spec gaps that make an API hard to test.
+          <strong>All processing happens in this page. Your spec is never uploaded and nothing is
+          sent anywhere.</strong> The built-in sample is a made-up pet shelter API.
+        </p>
+      </div>
+      <nav class="links" aria-label="Project links">
+        <a href="https://github.com/shaikbasha1437/specprobe">GitHub</a>
+        <a href="https://github.com/shaikbasha1437/specprobe#readme">Quick start</a>
+        <a href="https://github.com/shaikbasha1437/specprobe#what-the-tests-check">What the tests check</a>
+      </nav>
+    </header>
+
+    <section class="panel" aria-labelledby="spec-heading">
+      <h2 id="spec-heading">1. Add a spec</h2>
+      <div class="add-grid">
+        <div>
+          <label class="field" for="spec">OpenAPI document (YAML or JSON)</label>
+          <textarea id="spec" spellcheck="false" aria-label="OpenAPI document" placeholder="openapi: 3.0.3&#10;info:&#10;  title: My API&#10;  version: 1.0.0&#10;paths: {}"></textarea>
+          <div class="actions">
+            <button type="button" class="primary" id="load-sample">Load the sample spec</button>
+            <label class="button ghost" for="file-input">Choose a file…</label>
+            <input id="file-input" type="file" accept=".yaml,.yml,.json,text/yaml,application/json" hidden>
+            <button type="button" class="ghost" id="clear-all">Clear</button>
+          </div>
+        </div>
+        <div>
+          <label class="field" for="seed">Seed for generated values</label>
+          <input id="seed" type="number" value="0" min="0" step="1">
+          <label class="field" for="client">HTTP library used by the tests</label>
+          <select id="client"><option value="requests">requests</option><option value="httpx">httpx</option></select>
+          <label class="check"><input type="checkbox" id="auth-checks" checked> Add no-credentials checks for protected operations</label>
+          <label class="field" for="destructive">Methods marked destructive (skipped by default)</label>
+          <input id="destructive" type="text" value="DELETE,PUT,PATCH" spellcheck="false">
+          <p class="hint">The same options as <code>specprobe generate</code>. The same seed always gives the same files.</p>
+        </div>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <section id="results" hidden>
+      <div class="panel">
+        <h2>2. Result</h2>
+        <div id="summary" class="cards"></div>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-files" aria-selected="true">Generated files</button>
+          <button type="button" role="tab" id="tab-gaps" aria-selected="false">Spec gaps</button>
+        </div>
+        <div id="pane-files">
+          <div class="actions">
+            <button type="button" class="primary" id="download-zip">Download all as .zip</button>
+            <button type="button" class="ghost" id="copy-file">Copy this file</button>
+          </div>
+          <div class="files">
+            <ul id="file-list" aria-label="Generated files"></ul>
+            <pre id="file-view" tabindex="0" aria-label="File preview"></pre>
+          </div>
+          <p class="hint">To run them: <code>pip install pytest requests jsonschema</code>, then
+            <code>API_BASE_URL=http://localhost:8080 pytest</code> in the folder you unzipped.</p>
+        </div>
+        <div id="pane-gaps" hidden>
+          <div id="gap-coverage"></div>
+          <div class="table-wrap">
+            <table id="gap-table">
+              <thead><tr><th>Severity</th><th>Rule</th><th>Where</th><th>What</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="gap-empty" class="hint" hidden>No findings.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>specprobe is an open-source project under the MIT license. The demo bundles
+      <a href="https://github.com/nodeca/js-yaml">js-yaml</a> (MIT) to read YAML.
+      Its output is checked against the Python package by the test suite.</p>
+    </footer>
+  </div>
+  <script src="vendor/js-yaml.min.js"></script>
+  <script src="data.js"></script>
+  <script src="specprobe.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>

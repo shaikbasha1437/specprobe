@@ -1,0 +1,319 @@
+openapi: 3.0.3
+info:
+  title: Pet Shelter API
+  version: 1.0.0
+  description: >-
+    A small sample API used to try specprobe. It is served by `specprobe demo-server`.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: pets
+  - name: adoptions
+  - name: system
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Check that the service is up
+      security: []
+      responses:
+        "200":
+          description: The service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /pets:
+    get:
+      tags: [pets]
+      operationId: listPets
+      summary: List pets
+      security: []
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of pets to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 10
+        - name: species
+          in: query
+          schema:
+            $ref: "#/components/schemas/Species"
+      responses:
+        "200":
+          description: A page of pets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PetList"
+              example:
+                items: []
+                total: 0
+        "400":
+          description: A query parameter is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags: [pets]
+      operationId: createPet
+      summary: Add a pet
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PetInput"
+            example:
+              name: Biscuit
+              species: dog
+              age: 3
+              vaccinated: true
+              tags: [friendly, trained]
+      responses:
+        "201":
+          description: The pet was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "400":
+          description: The body is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pets/{petId}:
+    parameters:
+      - $ref: "#/components/parameters/PetId"
+    get:
+      tags: [pets]
+      operationId: getPet
+      summary: Get one pet
+      security: []
+      responses:
+        "200":
+          description: The pet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "404":
+          description: There is no such pet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags: [pets]
+      operationId: replacePet
+      summary: Replace a pet
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PetInput"
+      responses:
+        "200":
+          description: The updated pet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pet"
+        "400":
+          description: The body is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Missing or invalid credentials
+        "404":
+          description: There is no such pet
+    delete:
+      tags: [pets]
+      operationId: deletePet
+      summary: Remove a pet
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          example: 3
+      responses:
+        "204":
+          description: The pet was removed
+        "401":
+          description: Missing or invalid credentials
+        "404":
+          description: There is no such pet
+  /pets/{petId}/adoptions:
+    post:
+      tags: [adoptions]
+      operationId: adoptPet
+      summary: Record an adoption
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          example: 4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdoptionInput"
+      responses:
+        "201":
+          description: The adoption was recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Adoption"
+        "400":
+          description: The body is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Missing or invalid credentials
+        "404":
+          description: There is no such pet
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    PetId:
+      name: petId
+      in: path
+      required: true
+      description: The numeric id of the pet
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+  schemas:
+    Species:
+      type: string
+      enum: [dog, cat, bird, rabbit]
+    PetInput:
+      type: object
+      required: [name, species]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        species:
+          $ref: "#/components/schemas/Species"
+        age:
+          type: integer
+          minimum: 0
+          maximum: 30
+        vaccinated:
+          type: boolean
+        tags:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 20
+    Pet:
+      allOf:
+        - $ref: "#/components/schemas/PetInput"
+        - type: object
+          required: [id, status, created_at]
+          properties:
+            id:
+              type: integer
+              readOnly: true
+            status:
+              type: string
+              enum: [available, adopted]
+              readOnly: true
+            created_at:
+              type: string
+              format: date-time
+              readOnly: true
+    PetList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Pet"
+        total:
+          type: integer
+          minimum: 0
+    AdoptionInput:
+      type: object
+      required: [adopter_name, adopter_email]
+      properties:
+        adopter_name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        adopter_email:
+          type: string
+          format: email
+    Adoption:
+      type: object
+      required: [id, pet_id, adopter_name]
+      properties:
+        id:
+          type: integer
+        pet_id:
+          type: integer
+        adopter_name:
+          type: string
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+        message:
+          type: string

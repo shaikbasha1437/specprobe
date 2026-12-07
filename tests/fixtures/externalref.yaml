@@ -1,0 +1,12 @@
+openapi: 3.0.0
+info: {title: Bad, version: "1"}
+paths:
+  /x:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: "other.yaml#/Thing"

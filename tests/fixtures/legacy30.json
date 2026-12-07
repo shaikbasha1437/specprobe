@@ -1,0 +1,66 @@
+{
+  "openapi": "3.0.1",
+  "info": {"title": "Legacy Inventory", "version": "0.9"},
+  "servers": [{"url": "http://127.0.0.1:9000/api"}],
+  "paths": {
+    "/items": {
+      "get": {
+        "operationId": "ListItems",
+        "responses": {"200": {"description": "ok", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Item"}}}}}}
+      },
+      "post": {
+        "operationId": "AddItem",
+        "tags": ["items"],
+        "security": [{"oauth": ["write"]}, {"bearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Item"}}}
+        },
+        "responses": {
+          "201": {"description": "created", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Item"}}}},
+          "400": {"description": "bad"},
+          "401": {"description": "no"}
+        }
+      }
+    },
+    "/items/{sku}": {
+      "get": {
+        "tags": ["items"],
+        "parameters": [
+          {"name": "sku", "in": "path", "required": true, "schema": {"type": "string", "minLength": 3, "maxLength": 9}},
+          {"name": "api_key", "in": "query", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {"200": {"description": "ok", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Item"}}}}, "404": {"description": "none"}}
+      },
+      "put": {
+        "tags": ["items"],
+        "parameters": [{"name": "sku", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Item"}, "example": {"sku": "ABC", "quantity": 4, "label": null}}}},
+        "responses": {"200": {"description": "ok"}}
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "oauth": {"type": "oauth2", "flows": {}},
+      "bearer": {"type": "http", "scheme": "bearer"},
+      "q": {"type": "apiKey", "in": "query", "name": "key"},
+      "c": {"type": "apiKey", "in": "cookie", "name": "sid"}
+    },
+    "schemas": {
+      "Item": {
+        "type": "object",
+        "required": ["sku", "quantity"],
+        "properties": {
+          "sku": {"type": "string", "minLength": 3, "maxLength": 9, "example": "SKU-001"},
+          "quantity": {"type": "integer", "minimum": 0, "exclusiveMinimum": true, "maximum": 100, "exclusiveMaximum": false},
+          "label": {"type": "string", "nullable": true, "enum": ["a", "b"]},
+          "weight": {"type": "number", "nullable": true},
+          "kind": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Kind"}]},
+          "dims": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+        }
+      },
+      "Kind": {"type": "string", "enum": ["box", "bag"]}
+    }
+  }
+}

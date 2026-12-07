@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python-version: "3.9", os: ubuntu-24.04 }
+          - { python-version: "3.11", os: ubuntu-latest }
+          - { python-version: "3.13", os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the package with test extras
+        run: python -m pip install -e ".[test]"
+      - name: Lint
+        run: |
+          ruff check src tests scripts
+          ruff format --check src tests scripts
+      - name: Tests, demo parity and hygiene
+        run: python -m pytest --cov --cov-report=term-missing
+      - name: Lint and coverage reports on the sample spec
+        run: |
+          specprobe lint examples/petshelter.yaml
+          specprobe coverage examples/petshelter.yaml --format json > "$RUNNER_TEMP/coverage.json"
+          test -s "$RUNNER_TEMP/coverage.json"
+          if specprobe lint examples/petshelter.yaml --fail-on warn; then
+            echo "expected a non-zero exit" && exit 1
+          fi
+      - name: Generate a suite from the sample spec
+        run: specprobe generate examples/petshelter.yaml -o "$RUNNER_TEMP/suite"
+      - name: End to end, the generated tests pass against the demo API
+        env:
+          API_BASE_URL: http://127.0.0.1:8080
+          API_BEARER_TOKEN: demo-token
+        run: |
+          specprobe demo-server &
+          server=$!
+          for i in $(seq 1 30); do curl -fs "$API_BASE_URL/health" >/dev/null && break; sleep 0.5; done
+          status=0
+          python -m pytest "$RUNNER_TEMP/suite" --run-destructive -p no:cacheprovider > "$RUNNER_TEMP/good.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/good.log"
+          kill "$server"
+          test "$status" -eq 0
+          grep -q "53 passed" "$RUNNER_TEMP/good.log"
+      - name: End to end, the generated tests catch the buggy API
+        env:
+          API_BASE_URL: http://127.0.0.1:8080
+          API_BEARER_TOKEN: demo-token
+        run: |
+          specprobe demo-server --buggy &
+          server=$!
+          for i in $(seq 1 30); do curl -fs "$API_BASE_URL/health" >/dev/null && break; sleep 0.5; done
+          status=0
+          python -m pytest "$RUNNER_TEMP/suite" --run-destructive -p no:cacheprovider > "$RUNNER_TEMP/bad.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/bad.log"
+          kill "$server"
+          test "$status" -eq 1
+          grep -q "15 failed, 38 passed" "$RUNNER_TEMP/bad.log"
+      - name: Build and check the distribution
+        if: matrix.python-version == '3.13'
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+
+  pages-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Demo page has no forbidden wording
+        run: |
+          python - <<'PY'
+          import re, sys
+          from pathlib import Path
+          root = Path("docs")
+          patterns = [
+              r"\bF-1\b", r"\bO-1\b", r"(?i)\bimmigration\b",
+              r"(?i)project\s+\d+\s+of\s+\d+",
+          ]
+          fails = []
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for pat in patterns:
+                  for m in re.finditer(pat, text):
+                      fails.append(f"{path}:{text[:m.start()].count(chr(10))+1}: {m.group(0)}")
+          print(f"fail {len(fails)}")
+          if fails:
+              print("\n".join(fails))
+              sys.exit(1)
+          PY
