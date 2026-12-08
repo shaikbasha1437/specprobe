@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+Packaging and docs only.
+
+- The PyPI description now shows `pip install spec2pytest`. The 0.1.0 files were uploaded before the README was updated, so the PyPI page for 0.1.0 showed only the git install line.
+- No changes to generated output apart from the version stamp.
+
 ## 0.1.0
 
 Published on PyPI as `spec2pytest`; the import package and the `specprobe` command are unchanged.
